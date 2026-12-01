@@ -76,5 +76,17 @@ check('DV7 : Elements et usage aux bonnes adresses', function () {
         'POST https://api.paywallex.app/v1/elements/sessions/es_1/cancel', 'POST https://api.paywallex.app/v1/subscriptions/sub_1/usage', 'GET https://api.paywallex.app/v1/subscriptions/sub_1/usage?limit=5']);
     eq(json_decode((string) $seen[3][2], true), ['quantity' => 3, 'description' => 'Images']);
 });
+check('1.5.0 : retraits, liens de boutique, fichiers aux bonnes adresses', function () {
+    $seen = []; $t = function ($m, $u, $h, $b) use (&$seen) { $seen[] = [$m, $u, $b]; return str_ends_with($u, '/pdf') || str_ends_with($u, '/receipt') ? [200, [], '%PDF-1.7'] : [200, [], '{"object":"list","data":[]}']; };
+    $px = new Paywallex('pwx_sk_test_x', ['transport' => $t, 'base_url' => 'https://api.paywallex.app']);
+    $px->wallets->list(); $px->payouts->create(['wallet' => '7f1e1f0e-0000-4000-8000-000000000001', 'amount' => 5000, 'currency' => 'XOF']);
+    $px->products->list(); $px->checkoutLinks->create(['title' => 'CMD-1', 'amount' => 1000, 'currency' => 'XOF', 'reference' => 'CMD-1']);
+    $px->checkoutLinkByReference('CMD 1');
+    eq($px->invoicePdf('inv_1'), '%PDF-1.7'); eq($px->paymentReceiptPdf('pay_1'), '%PDF-1.7'); $px->statementCsv('st_1');
+    eq(array_map(fn ($x) => $x[0] . ' ' . $x[1], $seen), ['GET https://api.paywallex.app/v1/wallets', 'POST https://api.paywallex.app/v1/payouts',
+        'GET https://api.paywallex.app/v1/products', 'POST https://api.paywallex.app/v1/checkout_links', 'GET https://api.paywallex.app/v1/checkout_links/by_reference/CMD%201',
+        'GET https://api.paywallex.app/v1/invoices/inv_1/pdf', 'GET https://api.paywallex.app/v1/payments/pay_1/receipt', 'GET https://api.paywallex.app/v1/statements/st_1/csv']);
+    $ko = false; try { $px->customers; } catch (PaywallexException $e) { $ko = $e->getMessage() === 'Objet inconnu : customers.'; } eq($ko, true);
+});
 echo "\n$pass réussis, $fail échoués, $skip sautés\n";
 exit($fail ? 1 : 0);

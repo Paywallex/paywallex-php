@@ -116,11 +116,16 @@ $paywallex->refunds->create(['payment' => $paymentId], 'remboursement-CMD-1042')
 | --- | --- |
 | `checkoutSessions` | `create`, `retrieve` |
 | `payments`, `refunds`, `disputes` | `list`, `retrieve`, `all` (toutes les pages) ; `refunds->create` |
-| `payouts`, `events`, `statements` | `list`, `retrieve` |
-| `customers`, `paymentLinks`, `invoices`, `pots`, `plans`, `coupons`, `subscriptions` | `list`, `create`, `retrieve`, `update`, `action` |
+| `payouts` | `list`, `create` (à confirmer par le titulaire dans Paywallex) |
+| `wallets`, `products`, `events`, `statements` | `list`, `retrieve` |
+| `checkoutLinks` | `create` (boutiques : un lien par commande) |
+| `paymentLinks`, `invoices`, `pots` | `list`, `create`, `retrieve`, `update`, `action` |
+| `plans`, `coupons`, `subscriptions` | `list`, `create`, `retrieve`, `action` |
 | `elementSessions` | `create`, `retrieve`, `action('cancel')` (Paywallex Elements) |
 | `webhookEndpoints` | `list`, `create`, `action('rotate_secret')`, `deleteWebhookEndpoint()` |
-| client | `account()`, `balance()`, `networkStatus()`, `uploadFile()`, `addDisputeEvidence()`, `reportUsage()`, `usage()` |
+| client | `account()`, `balance()`, `networkStatus()`, `uploadFile()`, `addDisputeEvidence()`, `reportUsage()`, `usage()`, `checkoutLinkByReference()`, `paymentReceiptPdf()`, `invoicePdf()`, `statementCsv()` |
+
+Depuis 1.5.0, `customers` et `beneficiaries` n'existent plus : l'API ne les expose plus. Un retrait se prépare avec `payouts->create(['wallet' => $walletId, 'amount' => 5000, 'currency' => 'XOF'])`, l'id venant de `wallets->list()`.
 
 Accepter un litige (rembourser) ou le contester se fait dans le portail Paywallex, jamais par l'API. Un abonnement ou une hausse de prix est toujours accepté par le client dans Paywallex.
 
