@@ -28,12 +28,12 @@ namespace Paywallex;
  */
 final class Paywallex
 {
-    public const VERSION = '1.5.0';
+    public const VERSION = '2.0.0';
 
     private const SERVICES = [
         'checkoutSessions' => ['checkout_sessions', []], 'payments' => ['payments', []], 'refunds' => ['refunds', []],
         'disputes' => ['disputes', []], 'payouts' => ['payouts', []], 'events' => ['events', []],
-        // 1.5.0 : « wallets » (comptes Mobile Money de retrait, pour payouts->create) et « products » (produits du compte).
+        // 2.0.0 : « wallets » (comptes Mobile Money de retrait, pour payouts->create) et « products » (produits du compte).
         // « customers » et « beneficiaries » retirés : l'API ne les expose plus (fiches internes, jamais publiques).
         'wallets' => ['wallets', []], 'products' => ['products', []], 'checkoutLinks' => ['checkout_links', []],
         'paymentLinks' => ['payment_links', ['cancel']], 'invoices' => ['invoices', ['issue', 'cancel']],

@@ -76,7 +76,7 @@ check('DV7 : Elements et usage aux bonnes adresses', function () {
         'POST https://api.paywallex.app/v1/elements/sessions/es_1/cancel', 'POST https://api.paywallex.app/v1/subscriptions/sub_1/usage', 'GET https://api.paywallex.app/v1/subscriptions/sub_1/usage?limit=5']);
     eq(json_decode((string) $seen[3][2], true), ['quantity' => 3, 'description' => 'Images']);
 });
-check('1.5.0 : retraits, liens de boutique, fichiers aux bonnes adresses', function () {
+check('2.0.0 : retraits, liens de boutique, fichiers aux bonnes adresses', function () {
     $seen = []; $t = function ($m, $u, $h, $b) use (&$seen) { $seen[] = [$m, $u, $b]; return str_ends_with($u, '/pdf') || str_ends_with($u, '/receipt') ? [200, [], '%PDF-1.7'] : [200, [], '{"object":"list","data":[]}']; };
     $px = new Paywallex('pwx_sk_test_x', ['transport' => $t, 'base_url' => 'https://api.paywallex.app']);
     $px->wallets->list(); $px->payouts->create(['wallet' => '7f1e1f0e-0000-4000-8000-000000000001', 'amount' => 5000, 'currency' => 'XOF']);

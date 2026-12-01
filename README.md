@@ -125,7 +125,7 @@ $paywallex->refunds->create(['payment' => $paymentId], 'remboursement-CMD-1042')
 | `webhookEndpoints` | `list`, `create`, `action('rotate_secret')`, `deleteWebhookEndpoint()` |
 | client | `account()`, `balance()`, `networkStatus()`, `uploadFile()`, `addDisputeEvidence()`, `reportUsage()`, `usage()`, `checkoutLinkByReference()`, `paymentReceiptPdf()`, `invoicePdf()`, `statementCsv()` |
 
-Depuis 1.5.0, `customers` et `beneficiaries` n'existent plus : l'API ne les expose plus. Un retrait se prépare avec `payouts->create(['wallet' => $walletId, 'amount' => 5000, 'currency' => 'XOF'])`, l'id venant de `wallets->list()`.
+Depuis 2.0.0, `customers` et `beneficiaries` n'existent plus : l'API ne les expose plus. Un retrait se prépare avec `payouts->create(['wallet' => $walletId, 'amount' => 5000, 'currency' => 'XOF'])`, l'id venant de `wallets->list()`.
 
 Accepter un litige (rembourser) ou le contester se fait dans le portail Paywallex, jamais par l'API. Un abonnement ou une hausse de prix est toujours accepté par le client dans Paywallex.
 
