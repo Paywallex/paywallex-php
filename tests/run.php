@@ -88,5 +88,11 @@ check('2.0.0 : retraits, liens de boutique, fichiers aux bonnes adresses', funct
         'GET https://api.paywallex.app/v1/invoices/inv_1/pdf', 'GET https://api.paywallex.app/v1/payments/pay_1/receipt', 'GET https://api.paywallex.app/v1/statements/st_1/csv']);
     $ko = false; try { $px->customers; } catch (PaywallexException $e) { $ko = $e->getMessage() === 'Objet inconnu : customers.'; } eq($ko, true);
 });
+check('2.1.0 : webhook de l\'application (audit MCP)', function () {
+    $seen = []; $t = function ($m, $u, $h, $b) use (&$seen) { $seen[] = $m . ' ' . $u; return [200, [], '{"object":"app_webhook"}']; };
+    $px = new Paywallex('pwx_sk_test_x', ['transport' => $t, 'base_url' => 'https://api.paywallex.app']);
+    $px->appWebhook(); $px->setAppWebhook(['url' => 'https://exemple.ci/hook']); $px->rotateAppWebhookSecret();
+    eq($seen, ['GET https://api.paywallex.app/v1/app/webhook', 'POST https://api.paywallex.app/v1/app/webhook', 'POST https://api.paywallex.app/v1/app/webhook/rotate_secret']);
+});
 echo "\n$pass réussis, $fail échoués, $skip sautés\n";
 exit($fail ? 1 : 0);

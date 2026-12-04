@@ -28,7 +28,7 @@ namespace Paywallex;
  */
 final class Paywallex
 {
-    public const VERSION = '2.0.0';
+    public const VERSION = '2.1.0';
 
     private const SERVICES = [
         'checkoutSessions' => ['checkout_sessions', []], 'payments' => ['payments', []], 'refunds' => ['refunds', []],
@@ -107,6 +107,15 @@ final class Paywallex
     {
         return $this->request('GET', '/v1/subscriptions/' . rawurlencode($subscriptionId) . '/usage', $params);
     }
+
+    /** Webhook de l'application (adresse et état). @return array<string, mixed> */
+    public function appWebhook(): array { return $this->request('GET', '/v1/app/webhook'); }
+
+    /** Change l'adresse du webhook de l'application. @param array<string, mixed> $params @return array<string, mixed> */
+    public function setAppWebhook(array $params, ?string $idempotencyKey = null): array { return $this->request('POST', '/v1/app/webhook', $params, $idempotencyKey); }
+
+    /** Nouveau secret de webhook de l'application (l'ancien cesse de signer). @return array<string, mixed> */
+    public function rotateAppWebhookSecret(?string $idempotencyKey = null): array { return $this->request('POST', '/v1/app/webhook/rotate_secret', [], $idempotencyKey); }
 
     /** Lien de paiement d'une commande, retrouvé par votre référence (boutiques). @return array<string, mixed> */
     public function checkoutLinkByReference(string $reference): array
