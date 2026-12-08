@@ -94,5 +94,15 @@ check('2.1.0 : webhook de l\'application (audit MCP)', function () {
     $px->appWebhook(); $px->setAppWebhook(['url' => 'https://exemple.ci/hook']); $px->rotateAppWebhookSecret();
     eq($seen, ['GET https://api.paywallex.app/v1/app/webhook', 'POST https://api.paywallex.app/v1/app/webhook', 'POST https://api.paywallex.app/v1/app/webhook/rotate_secret']);
 });
+check('2.2.0 : rattacher un vendeur et lister ses vendeurs (/v1/split_sellers)', function () {
+    $seen = []; $t = function ($m, $u, $h, $b) use (&$seen) { $seen[] = [$m . ' ' . $u, $b];
+        return $m === 'POST' ? [201, [], '{"object":"split_seller","destination":"@fatoucouture","status":"pending"}']
+            : [200, [], '{"object":"list","data":[{"object":"split_seller","destination":"@fatoucouture","status":"accepted"}]}']; };
+    $px = new Paywallex('pwx_sk_test_x', ['transport' => $t, 'base_url' => 'https://api.paywallex.app']);
+    eq($px->splitSellers->create(['destination' => '@fatoucouture'])['status'], 'pending');
+    eq($px->splitSellers->list()['data'][0]['status'], 'accepted');
+    eq(array_column($seen, 0), ['POST https://api.paywallex.app/v1/split_sellers', 'GET https://api.paywallex.app/v1/split_sellers']);
+    eq(json_decode($seen[0][1], true), ['destination' => '@fatoucouture']);
+});
 echo "\n$pass réussis, $fail échoués, $skip sautés\n";
 exit($fail ? 1 : 0);

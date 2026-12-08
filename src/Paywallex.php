@@ -24,11 +24,12 @@ namespace Paywallex;
  * @property-read Service $plans             list, create, retrieve
  * @property-read Service $coupons           list, create, action('archive')
  * @property-read Service $subscriptions     create, list, retrieve, action('cancel'|'pause'|'resume'|'change_plan'|'manage_link')
+ * @property-read Service $splitSellers      create, list (rattacher un vendeur à votre marketplace ; il accepte dans son app)
  * @property-read Service $webhookEndpoints  list, create, action('rotate_secret') (suppression : deleteWebhookEndpoint)
  */
 final class Paywallex
 {
-    public const VERSION = '2.1.0';
+    public const VERSION = '2.2.0';
 
     private const SERVICES = [
         'checkoutSessions' => ['checkout_sessions', []], 'payments' => ['payments', []], 'refunds' => ['refunds', []],
@@ -42,6 +43,9 @@ final class Paywallex
         // DV7 : Paywallex Elements (encadré sur votre site). Passez client_secret à elements.js.
         'elementSessions' => ['elements/sessions', ['cancel']],
         'webhookEndpoints' => ['webhook_endpoints', ['rotate_secret']],
+        // 2.2.0 (8 déc. 2026) : vendeurs rattachés à votre marketplace (split). Réponse aussi sur vos webhooks :
+        // split_seller.accepted, split_seller.refused, split_seller.revoked.
+        'splitSellers' => ['split_sellers', []],
     ];
 
     private string $baseUrl;

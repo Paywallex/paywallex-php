@@ -123,6 +123,7 @@ $paywallex->refunds->create(['payment' => $paymentId], 'remboursement-CMD-1042')
 | `plans`, `coupons`, `subscriptions` | `list`, `create`, `retrieve`, `action` |
 | `elementSessions` | `create`, `retrieve`, `action('cancel')` (Paywallex Elements) |
 | `webhookEndpoints` | `list`, `create`, `action('rotate_secret')`, `deleteWebhookEndpoint()` |
+| `splitSellers` | `create(['destination' => '@fatoucouture'])`, `list()` : vendeurs rattachés à votre marketplace (2.2.0) ; réponse aussi par les événements `split_seller.accepted`, `split_seller.refused`, `split_seller.revoked` |
 | client | `account()`, `balance()`, `networkStatus()`, `uploadFile()`, `addDisputeEvidence()`, `reportUsage()`, `usage()`, `checkoutLinkByReference()`, `paymentReceiptPdf()`, `invoicePdf()`, `statementCsv()` |
 
 Depuis 2.0.0, `customers` et `beneficiaries` n'existent plus : l'API ne les expose plus. Un retrait se prépare avec `payouts->create(['wallet' => $walletId, 'amount' => 5000, 'currency' => 'XOF'])`, l'id venant de `wallets->list()`.
