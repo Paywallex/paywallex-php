@@ -94,15 +94,26 @@ check('2.1.0 : webhook de l\'application (audit MCP)', function () {
     $px->appWebhook(); $px->setAppWebhook(['url' => 'https://exemple.ci/hook']); $px->rotateAppWebhookSecret();
     eq($seen, ['GET https://api.paywallex.app/v1/app/webhook', 'POST https://api.paywallex.app/v1/app/webhook', 'POST https://api.paywallex.app/v1/app/webhook/rotate_secret']);
 });
-check('2.2.0 : rattacher un vendeur et lister ses vendeurs (/v1/split_sellers)', function () {
-    $seen = []; $t = function ($m, $u, $h, $b) use (&$seen) { $seen[] = [$m . ' ' . $u, $b];
-        return $m === 'POST' ? [201, [], '{"object":"split_seller","destination":"@fatoucouture","status":"pending"}']
-            : [200, [], '{"object":"list","data":[{"object":"split_seller","destination":"@fatoucouture","status":"accepted"}]}']; };
+// 3.0.0 (décision du propriétaire, 9 déc. 2026) : l'ancien partage (/v1/split_sellers) est remplacé par la commission de l'app.
+// Ce test remplace « 2.2.0 : rattacher un vendeur… » : l'ancien n'existe plus, le nouveau marche.
+check('3.0.0 : commission de l\'app, capacité d\'encaisser, plus de splitSellers', function () {
+    $seen = []; $t = function ($m, $u, $h, $b) use (&$seen) { $seen[] = $m . ' ' . $u;
+        return strpos($u, 'collection_capacity') !== false ? [200, [], '{"object":"collection_capacity","amount":10300,"currency":"XOF","can_collect":false}']
+            : [200, [], '{"object":"app_commission","paywallex_owned":false,"current":{"type":"percent","percent":2,"amount":null,"effective_at":1},"scheduled":null}']; };
     $px = new Paywallex('pwx_sk_test_x', ['transport' => $t, 'base_url' => 'https://api.paywallex.app']);
-    eq($px->splitSellers->create(['destination' => '@fatoucouture'])['status'], 'pending');
-    eq($px->splitSellers->list()['data'][0]['status'], 'accepted');
-    eq(array_column($seen, 0), ['POST https://api.paywallex.app/v1/split_sellers', 'GET https://api.paywallex.app/v1/split_sellers']);
-    eq(json_decode($seen[0][1], true), ['destination' => '@fatoucouture']);
+    $gone = false; try { $px->splitSellers; } catch (\Throwable $e) { $gone = true; }
+    eq($gone, true);
+    eq($px->appCommission()['current']['percent'], 2);
+    $px->appCommission('11111111-1111-1111-1111-111111111111');
+    eq($px->collectionCapacity(10300)['can_collect'], false);
+    eq($seen, ['GET https://api.paywallex.app/v1/app_commission', 'GET https://api.paywallex.app/v1/app_commission?payment=11111111-1111-1111-1111-111111111111',
+        'GET https://api.paywallex.app/v1/collection_capacity?amount=10300&currency=XOF']);
+});
+check('3.0.0 : simulateAppCommission suit les règles', function () {
+    eq(Paywallex::simulateAppCommission(10000, ['type' => 'percent', 'percent' => 2]), ['commission' => 200, 'fee' => 50, 'net' => 150, 'seller' => 9800]);
+    eq(Paywallex::simulateAppCommission(999, ['type' => 'percent', 'percent' => 2]), ['commission' => 19, 'fee' => 50, 'net' => -31, 'seller' => 980]);
+    eq(Paywallex::simulateAppCommission(300, ['type' => 'fixed', 'amount' => 500]), ['commission' => 300, 'fee' => 50, 'net' => 250, 'seller' => 0]);
+    eq(Paywallex::simulateAppCommission(10000, ['type' => 'percent', 'percent' => 2], 50, true), ['commission' => 200, 'fee' => 0, 'net' => 200, 'seller' => 9800]);
 });
 echo "\n$pass réussis, $fail échoués, $skip sautés\n";
 exit($fail ? 1 : 0);

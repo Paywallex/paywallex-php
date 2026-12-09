@@ -123,7 +123,9 @@ $paywallex->refunds->create(['payment' => $paymentId], 'remboursement-CMD-1042')
 | `plans`, `coupons`, `subscriptions` | `list`, `create`, `retrieve`, `action` |
 | `elementSessions` | `create`, `retrieve`, `action('cancel')` (Paywallex Elements) |
 | `webhookEndpoints` | `list`, `create`, `action('rotate_secret')`, `deleteWebhookEndpoint()` |
-| `splitSellers` | `create(['destination' => '@fatoucouture'])`, `list()` : vendeurs rattachés à votre marketplace (2.2.0) ; réponse aussi par les événements `split_seller.accepted`, `split_seller.refused`, `split_seller.revoked` |
+| `appCommission($payment = null)` | Commission de votre app connectée : taux (soit %, soit F fixe), changement prévu, et ce que l'app a touché sur un paiement (3.0.0) ; événements `app_commission.paid`, `app_commission.reversed` |
+| `collectionCapacity($amount)` | La vendeuse peut-elle encaisser ce montant ? `can_collect` oui ou non, jamais le chiffre (3.0.0) |
+| `Paywallex::simulateAppCommission(10000, ['type' => 'percent', 'percent' => 2])` | Simulateur : commission 200, fee 50, net 150, vendeuse 9 800 (3.0.0) |
 | client | `account()`, `balance()`, `networkStatus()`, `uploadFile()`, `addDisputeEvidence()`, `reportUsage()`, `usage()`, `checkoutLinkByReference()`, `paymentReceiptPdf()`, `invoicePdf()`, `statementCsv()` |
 
 Depuis 2.0.0, `customers` et `beneficiaries` n'existent plus : l'API ne les expose plus. Un retrait se prépare avec `payouts->create(['wallet' => $walletId, 'amount' => 5000, 'currency' => 'XOF'])`, l'id venant de `wallets->list()`.

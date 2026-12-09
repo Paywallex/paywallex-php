@@ -24,12 +24,11 @@ namespace Paywallex;
  * @property-read Service $plans             list, create, retrieve
  * @property-read Service $coupons           list, create, action('archive')
  * @property-read Service $subscriptions     create, list, retrieve, action('cancel'|'pause'|'resume'|'change_plan'|'manage_link')
- * @property-read Service $splitSellers      create, list (rattacher un vendeur à votre marketplace ; il accepte dans son app)
  * @property-read Service $webhookEndpoints  list, create, action('rotate_secret') (suppression : deleteWebhookEndpoint)
  */
 final class Paywallex
 {
-    public const VERSION = '2.2.0';
+    public const VERSION = '3.0.0';
 
     private const SERVICES = [
         'checkoutSessions' => ['checkout_sessions', []], 'payments' => ['payments', []], 'refunds' => ['refunds', []],
@@ -43,9 +42,6 @@ final class Paywallex
         // DV7 : Paywallex Elements (encadré sur votre site). Passez client_secret à elements.js.
         'elementSessions' => ['elements/sessions', ['cancel']],
         'webhookEndpoints' => ['webhook_endpoints', ['rotate_secret']],
-        // 2.2.0 (8 déc. 2026) : vendeurs rattachés à votre marketplace (split). Réponse aussi sur vos webhooks :
-        // split_seller.accepted, split_seller.refused, split_seller.revoked.
-        'splitSellers' => ['split_sellers', []],
     ];
 
     private string $baseUrl;
@@ -120,6 +116,43 @@ final class Paywallex
 
     /** Nouveau secret de webhook de l'application (l'ancien cesse de signer). @return array<string, mixed> */
     public function rotateAppWebhookSecret(?string $idempotencyKey = null): array { return $this->request('POST', '/v1/app/webhook/rotate_secret', [], $idempotencyKey); }
+
+    /**
+     * 3.0.0 (9 déc. 2026) : commission de votre app connectée : taux actuel, changement prévu et, avec $payment,
+     * ce que l'app a touché sur ce paiement (seller_amount, commission, fee de 50 F, net). Jeton OAuth de l'app seulement.
+     * @return array<string, mixed>
+     */
+    public function appCommission(?string $payment = null): array
+    {
+        return $this->request('GET', '/v1/app_commission', $payment === null ? [] : ['payment' => $payment]);
+    }
+
+    /**
+     * 3.0.0 : la vendeuse peut-elle encaisser ce montant maintenant ? Oui ou non (can_collect), jamais le chiffre du plafond.
+     * Si false, affichez « Cette boutique ne peut pas encaisser pour le moment ». @return array<string, mixed>
+     */
+    public function collectionCapacity(int $amount, string $currency = 'XOF'): array
+    {
+        return $this->request('GET', '/v1/collection_capacity', ['amount' => $amount, 'currency' => $currency]);
+    }
+
+    /**
+     * 3.0.0 : simule la commission comme Paywallex : sur ce qui revient à la vendeuse, arrondie vers le bas, jamais plus que ce montant ;
+     * 50 F payés par l'app par commission (0 pour une app Paywallex), même si la commission est plus petite.
+     * Exemple : simulateAppCommission(10000, ['type' => 'percent', 'percent' => 2]) → commission 200, fee 50, net 150, seller 9800.
+     * @param array{type: string, percent?: float|int|null, amount?: int|null}|null $rate
+     * @return array{commission: int, fee: int, net: int, seller: int}
+     */
+    public static function simulateAppCommission(int $sellerAmount, ?array $rate, int $fee = 50, bool $paywallexOwned = false): array
+    {
+        $base = max(0, $sellerAmount);
+        if ($rate === null) { $raw = 0; }
+        elseif (($rate['type'] ?? '') === 'fixed') { $raw = (int) ($rate['amount'] ?? 0); }
+        else { $raw = intdiv($base * (int) round(((float) ($rate['percent'] ?? 0)) * 100), 10000); }
+        $commission = max(0, min($base, $raw));
+        $f = $commission > 0 && !$paywallexOwned ? $fee : 0;
+        return ['commission' => $commission, 'fee' => $f, 'net' => $commission - $f, 'seller' => $base - $commission];
+    }
 
     /** Lien de paiement d'une commande, retrouvé par votre référence (boutiques). @return array<string, mixed> */
     public function checkoutLinkByReference(string $reference): array
